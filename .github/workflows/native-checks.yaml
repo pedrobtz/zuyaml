@@ -74,7 +74,8 @@ jobs:
   # and the suite still forces thousands of collections at step 500. An
   # unprotected SEXP is only caught when a collection lands while it is live,
   # so the wider step gives it a larger window to hide in -- which is what the
-  # weekly step-20 run is for.
+  # weekly deep run is for. It ran at step 20 until 2026-12-03, when the
+  # portfolio's sensitive step became 100 (r-actions v1.49.0).
   #
   # ZUYAML_FUZZ is not raised in either tier on purpose: the fuzzer's 200
   # default iterations are about controlled failure, not about unprotected
@@ -87,13 +88,13 @@ jobs:
       step: 500
       timeout-minutes: 30
 
-  # The sensitive run, weekly and on demand. 82 minutes is fine when nobody
-  # is waiting on it.
+  # The sensitive run, weekly and on demand, at the portfolio's sensitive
+  # step (100 since 2026-12-03; 18m38s measured above).
   gctorture-deep:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     uses: pedrobtz/r-actions/.github/workflows/gctorture.yml@v1
     with:
-      step: 20
+      step: 100
       timeout-minutes: 180
 
   # rchk is the only thing that ever found the build_node() PROTECT bug --

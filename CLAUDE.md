@@ -172,8 +172,8 @@ since the suite needs only two of five Suggests, and NOLD, since number
 parsing and emitting can be right only by accident of 80-bit intermediates),
 `coverage.yaml`, and `native-checks.yaml`: sanitizers (ASan driven by
 `tools/sanitizer-exercise.R` over the fixtures), valgrind, LTO, rchk, CRAN's
-special flavours, and gctorture twice: step 500 on every push, step 20 weekly
-and on demand. rchk stays permanently, because it alone found the
+special flavours, and gctorture twice: step 500 on every push, step 100 weekly
+and on demand (step 20 until 2026-12-03). rchk stays permanently, because it alone found the
 `build_node()` PROTECT bug.
 
 Package-owned: `hardening.yaml` fetches the full yaml-test-suite and runs the
