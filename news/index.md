@@ -1,6 +1,10 @@
 # Changelog
 
+## zuyaml (development version)
+
 ## zuyaml 0.1.1
+
+CRAN release: 2026-11-20
 
 A bug-fix release. Several of these fixes correct values that 0.1.0
 returned silently wrong, so upgrading is recommended.
