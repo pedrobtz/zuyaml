@@ -14,7 +14,8 @@
 #' `as.numeric()` to accept the precision loss deliberately, or a package such
 #' as `bit64` for real 64-bit arithmetic.
 #'
-#' @param x A character vector of decimal integers, or an object to coerce.
+#' @param x A character vector of decimal integers, a numeric vector of whole
+#'   numbers (each written with its exact digits), or an object to coerce.
 #'
 #' @return `zuyaml_bigint()` returns a character vector of class
 #'   `"zuyaml_bigint"`.
@@ -28,7 +29,19 @@ zuyaml_bigint <- function(x) {
     return(x)
   }
   if (is.numeric(x)) {
-    x <- format(x, scientific = FALSE, trim = TRUE)
+    x <- as.double(x)
+    whole <- is.na(x) | (is.finite(x) & x == trunc(x))
+    if (!all(whole)) {
+      zuyaml_abort(
+        sprintf(
+          "`x` must contain only whole numbers; element %d is not one.",
+          which(!whole)[1]
+        ),
+        code = "invalid_input"
+      )
+    }
+    # Each value's own exact digits, from C's printf (see src/init.c).
+    x <- .Call(zuyaml_whole_text_, x)
   }
   if (!is.character(x)) {
     zuyaml_abort(

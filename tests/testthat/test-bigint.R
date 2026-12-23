@@ -135,3 +135,18 @@ test_that("the 64-bit boundary values parse exactly", {
   expect_equal(yaml_parse("-9223372036854775808", big_integers = "double"),
                -9223372036854775808, tolerance = 1e-12)
 })
+
+test_that("a whole double becomes its exact digits (#58)", {
+  # Known answers: 2^60 + 512 and 2^53 - 1 are exact doubles, and
+  # 2^52 + 13636976246783 (4517236603617279) needs every one of 53 bits.
+  # R's format() and sprintf() get the last digits wrong on Windows arm64.
+  x <- zuyaml_bigint(c(2^60 + 512, 2^53 - 1, 2^52 + 13636976246783, -0, NA))
+  expect_identical(
+    unclass(x),
+    c("1152921504606847488", "9007199254740991", "4517236603617279", "0", NA)
+  )
+  expect_identical(unclass(zuyaml_bigint(7L)), "7")
+  # A fraction is not an integer: no rounding to seven digits.
+  expect_identical(error_code(zuyaml_bigint(123456789.7)), "invalid_input")
+  expect_identical(error_code(zuyaml_bigint(Inf)), "invalid_input")
+})

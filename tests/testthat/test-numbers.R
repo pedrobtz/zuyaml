@@ -113,19 +113,19 @@ test_that("floats are correctly rounded", {
 })
 
 test_that("seventeen significant digits read back as the same double", {
-  # Seventeen digits identify a double uniquely, and C's printf writes them
-  # correctly on every platform CRAN uses, so a correctly rounded parser must
-  # give back exactly the double printf was handed. R's reader is not the
-  # oracle (helper-doubles.R says why).
-  withr::local_seed(14)
-  x <- c(
-    runif(300) * 10^sample(-307:307, 300, replace = TRUE),
-    -runif(50) * 10^sample(-307:307, 50, replace = TRUE),
-    runif(50) * 2^-1060 # subnormals
-  )
-  txt <- sprintf("%.17g", x)
-  # Exponent-free output of an integral value would resolve as an integer.
-  txt <- ifelse(grepl("[.e]", txt), txt, paste0(txt, ".0"))
+  # Seventeen digits identify a double uniquely, so a correctly rounded
+  # parser must give back exactly the double they were written from. The
+  # text and the doubles come from Python (tools/make-seventeen-digits.py),
+  # the doubles as bit patterns. Neither R's reader nor R's sprintf() is the
+  # oracle: on Windows sprintf() formats in long double, which on arm64 is a
+  # plain double, and its last digits go wrong there.
+  lines <- readLines(test_path("fixtures", "seventeen-digits.txt"))
+  lines <- lines[!startsWith(lines, "#")]
+  fields <- strsplit(lines, "\t", fixed = FALSE)
+  x <- vapply(fields, function(f) dbl(f[[1L]]), numeric(1))
+  txt <- vapply(fields, function(f) f[[2L]], "")
+  expect_length(x, 400L)
+  expect_true(any(abs(x) < 2.2250738585072014e-308)) # subnormals
   got <- vapply(txt, yaml_parse, numeric(1), USE.NAMES = FALSE)
   expect_identical(got, x)
 })

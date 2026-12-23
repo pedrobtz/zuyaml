@@ -7,7 +7,8 @@
 zuyaml_bigint(x)
 }
 \arguments{
-\item{x}{A character vector of decimal integers, or an object to coerce.}
+\item{x}{A character vector of decimal integers, a numeric vector of whole
+numbers (each written with its exact digits), or an object to coerce.}
 }
 \value{
 \code{zuyaml_bigint()} returns a character vector of class
