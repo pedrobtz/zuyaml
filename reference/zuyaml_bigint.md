@@ -14,7 +14,8 @@ zuyaml_bigint(x)
 
 - x:
 
-  A character vector of decimal integers, or an object to coerce.
+  A character vector of decimal integers, a numeric vector of whole
+  numbers (each written with its exact digits), or an object to coerce.
 
 ## Value
 
