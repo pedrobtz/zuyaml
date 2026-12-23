@@ -1,5 +1,13 @@
 # zuyaml (development version)
 
+## Bug fixes
+
+* `zuyaml_bigint()` of a numeric writes each whole value's exact digits, from
+  C's printf rather than `format()`. It refuses a value that is not whole
+  instead of rounding it to seven digits (`123456789.7` became
+  `"123456790"`). On Windows arm64 it no longer gets the digits of values
+  above 2^52 wrong (#58).
+
 # zuyaml 0.1.1
 
 A bug-fix release. Several of these fixes correct values that 0.1.0 returned

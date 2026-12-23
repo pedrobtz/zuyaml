@@ -59,9 +59,12 @@ jobs:
       nold: true
       # The shared default plus Windows R-devel, which no container covers
       # and CRAN checks (r-windows-x86_64-devel). Full profile only.
+      # Windows arm64 because r-universe builds it, and only there is long
+      # double a plain double (R's sprintf() loses digits there).
       runners: >-
         [{"os": "macos-latest", "r": "release"},
          {"os": "windows-latest", "r": "release"},
          {"os": "windows-latest", "r": "devel"},
+         {"os": "windows-11-arm", "r": "release"},
          {"os": "ubuntu-latest", "r": "release"},
          {"os": "ubuntu-latest", "r": "oldrel-1"}]
