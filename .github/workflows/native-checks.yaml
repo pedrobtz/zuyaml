@@ -26,6 +26,10 @@ name: native-checks.yaml
 
 permissions: read-all
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   # UBSan on an ordinary runner, plus ASan in the R-hub containers.
   #
@@ -40,6 +44,8 @@ jobs:
     uses: pedrobtz/r-actions/.github/workflows/sanitizers.yml@v1
     with:
       asan: true
+      # quick skips the ASan containers; UBSan runs on every push.
+      profile: auto
       asan-dependencies: false
       asan-run: Rscript tools/sanitizer-exercise.R tests/testthat/fixtures/yaml-test-suite
 
@@ -47,6 +53,10 @@ jobs:
   # cannot fully stand in for while R itself is uninstrumented.
   valgrind:
     uses: pedrobtz/r-actions/.github/workflows/valgrind.yml@v1
+    # quick skips valgrind (21 minutes on #59); the weekly schedule, a
+    # dispatch and a full-ci pull request run it.
+    with:
+      profile: auto
 
   # Cross-translation-unit declaration checking. zuyaml compiles 14 vendored
   # cyaml files alongside its own, so a signature that drifts after a
@@ -58,9 +68,11 @@ jobs:
   # gctorture around the conversion, error and emit paths; this runs the whole
   # suite that way, which is broader and far slower.
   #
-  # Two tiers, because one setting cannot be both fast enough to run on a push
-  # and sensitive enough to be worth running at all. Measured on this package,
-  # one run each: 82m30s at step 20, 18m38s at 100, 9m52s at 300, 5m44s at 500.
+  # One caller, as in r-actions' examples/gctorture.yml: a pull request runs
+  # the quick step (r-actions' default, 500) under a 10-minute budget past
+  # which the check fails red, and the schedule and a dispatch run step 100.
+  # Measured on this package, one run each: 82m30s at step 20, 18m38s at
+  # 100, 9m52s at 300, 5m44s at 500.
   #
   # Do not fit a curve to these. Two attempts to extrapolate a fixed setup
   # cost plus a 1/step term missed by about a quarter in one direction and a
@@ -77,25 +89,48 @@ jobs:
   # weekly deep run is for. It ran at step 20 until 2026-12-03, when the
   # portfolio's sensitive step became 100 (r-actions v1.49.0).
   #
-  # ZUYAML_FUZZ is not raised in either tier on purpose: the fuzzer's 200
-  # default iterations are about controlled failure, not about unprotected
-  # SEXPs, and under a forced GC they would cost most of the budget while
-  # telling us nothing.
-  gctorture-quick:
-    if: github.event_name != 'schedule'
+  # ZUYAML_FUZZ is not raised on purpose: the fuzzer's 200 default
+  # iterations are about controlled failure, not about unprotected SEXPs, and
+  # under a forced GC they would cost most of the budget while telling us
+  # nothing.
+  gctorture:
     uses: pedrobtz/r-actions/.github/workflows/gctorture.yml@v1
     with:
-      step: 500
-      timeout-minutes: 30
+      profile: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'full' || 'quick' }}
+      # Inverted, because `cond && 0 || 10` is always 10: an expression
+      # treats 0 as false.
+      test-timeout-minutes: ${{ (github.event_name != 'schedule' && github.event_name != 'workflow_dispatch') && 10 || 0 }}
+      timeout-minutes: 240
 
-  # The sensitive run, weekly and on demand, at the portfolio's sensitive
-  # step (100 since 2026-12-03; 18m38s measured above).
-  gctorture-deep:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    uses: pedrobtz/r-actions/.github/workflows/gctorture.yml@v1
-    with:
-      step: 100
-      timeout-minutes: 180
+  # A scheduled failure otherwise notifies only whoever last edited the cron
+  # line. This keeps one open issue, labelled gctorture, while the scheduled
+  # run is red: it opens it, comments on it at each further failure, and
+  # closes it on the next green run (r-actions examples/gctorture.yml).
+  gctorture-report:
+    needs: gctorture
+    # always(), so a failed or timed-out run is reported rather than skipping
+    # this job; skipped means a docs-only change and says nothing.
+    if: ${{ always() && github.event_name == 'schedule' && needs.gctorture.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open, update or close the gctorture issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RESULT: ${{ needs.gctorture.result }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -eu
+          open=$(gh issue list --repo "$REPO" --label gctorture --state open \
+                   --json number --jq '.[0].number // empty')
+          if [ "$RESULT" = success ]; then
+            if [ -n "$open" ]; then
+              gh issue close "$open" --repo "$REPO" --comment "Green again on ${SHA:0:7}: $RUN"
+            fi
 
   # rchk is the only thing that ever found the build_node() PROTECT bug --
   # not 2,900 assertions, not 15,000 fuzz iterations, not valgrind. The

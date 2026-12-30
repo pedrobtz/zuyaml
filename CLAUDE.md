@@ -170,11 +170,14 @@ from one that is not.
 Shared r-actions workflows at `@v1`: `R-CMD-check.yaml` (with NOSUGGESTS,
 since the suite needs only two of five Suggests, and NOLD, since number
 parsing and emitting can be right only by accident of 80-bit intermediates),
-`coverage.yaml`, and `native-checks.yaml`: sanitizers (ASan driven by
-`tools/sanitizer-exercise.R` over the fixtures), valgrind, LTO, rchk, CRAN's
-special flavours, and gctorture twice: step 500 on every push, step 100 weekly
-and on demand (step 20 until 2026-12-03). rchk stays permanently, because it alone found the
-`build_node()` PROTECT bug.
+`coverage.yaml` (pinned by commit SHA, because it holds a write token), and
+`native-checks.yaml`: sanitizers (UBSan on every push; in the full profile
+ASan driven by `tools/sanitizer-exercise.R` over the fixtures), valgrind (full
+profile only), LTO, rchk, CRAN's special flavours, and gctorture: step 500
+under a 10-minute budget on a pull request, step 100 weekly and on dispatch
+(step 20 until 2026-12-03), with one `gctorture` issue while the schedule is
+red. rchk stays permanently, because it alone found the `build_node()`
+PROTECT bug.
 
 Package-owned: `hardening.yaml` fetches the full yaml-test-suite and runs the
 suite, `tools/conformance.R` and the fuzz cases, and `tools/ci/stack-depth.sh`
