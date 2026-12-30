@@ -17,6 +17,6 @@ permissions:
 
 jobs:
   coverage:
-    uses: pedrobtz/r-actions/.github/workflows/coverage.yml@v1
+    uses: pedrobtz/r-actions/.github/workflows/coverage.yml@9eb3e7a9ba03dfcccd1d4cdb0dcc2519221d3825 # v1.58.0
     permissions:
       contents: write
