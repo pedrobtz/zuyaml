@@ -16,7 +16,12 @@
 on:
   # No `push:`: a pull request already checks its merge with main,
   # and the schedule checks main (r-actions README, "Pushes to main").
+  # On a pull request, only `full-ci` runs this, once; the next push does
+  # not (ci.md, Lean PRs). A push still starts the workflow, with every job
+  # skipped and no runner taken, so that it cancels a full run of the commit
+  # it replaces.
   pull_request:
+    types: [synchronize, labeled]
   schedule:
     # Weekly, so that a latent problem surfaces without waiting for a push.
     - cron: "33 5 * * 1"
@@ -41,6 +46,10 @@ jobs:
   # stream. The testthat suite exercises those only incidentally; that script
   # is most of the way built out of them.
   sanitizers:
+    if: >-
+      github.event_name != 'pull_request'
+      || (github.event.action != 'synchronize'
+        && contains(github.event.pull_request.labels.*.name, 'full-ci'))
     uses: pedrobtz/r-actions/.github/workflows/sanitizers.yml@v1
     with:
       asan: true
@@ -52,6 +61,10 @@ jobs:
   # The heap check CRAN runs on their valgrind machine, and the one ASan
   # cannot fully stand in for while R itself is uninstrumented.
   valgrind:
+    if: >-
+      github.event_name != 'pull_request'
+      || (github.event.action != 'synchronize'
+        && contains(github.event.pull_request.labels.*.name, 'full-ci'))
     uses: pedrobtz/r-actions/.github/workflows/valgrind.yml@v1
     # quick skips valgrind (21 minutes on #59); the weekly schedule, a
     # dispatch and a full-ci pull request run it.
@@ -62,6 +75,10 @@ jobs:
   # cyaml files alongside its own, so a signature that drifts after a
   # re-vendor is exactly the mismatch this catches and nothing else does.
   lto:
+    if: >-
+      github.event_name != 'pull_request'
+      || (github.event.action != 'synchronize'
+        && contains(github.event.pull_request.labels.*.name, 'full-ci'))
     uses: pedrobtz/r-actions/.github/workflows/lto.yml@v1
 
   # The runtime counterpart to rchk. test-unwind-safety.R already runs
@@ -94,6 +111,10 @@ jobs:
   # under a forced GC they would cost most of the budget while telling us
   # nothing.
   gctorture:
+    if: >-
+      github.event_name != 'pull_request'
+      || (github.event.action != 'synchronize'
+        && contains(github.event.pull_request.labels.*.name, 'full-ci'))
     uses: pedrobtz/r-actions/.github/workflows/gctorture.yml@v1
     with:
       profile: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'full' || 'quick' }}
@@ -137,6 +158,10 @@ jobs:
   # package is at zero findings now, so a new one is a regression and should
   # fail rather than warn.
   rchk:
+    if: >-
+      github.event_name != 'pull_request'
+      || (github.event.action != 'synchronize'
+        && contains(github.event.pull_request.labels.*.name, 'full-ci'))
     uses: pedrobtz/r-actions/.github/workflows/rchk.yml@v1
     with:
       fail-on-findings: true
@@ -145,6 +170,10 @@ jobs:
   # above reproduces. Full runs only: `quick`, which skips all three, on
   # pull requests; full on every other event.
   cran-special:
+    if: >-
+      github.event_name != 'pull_request'
+      || (github.event.action != 'synchronize'
+        && contains(github.event.pull_request.labels.*.name, 'full-ci'))
     uses: pedrobtz/r-actions/.github/workflows/cran-special.yml@v1
     with:
       profile: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-ci') && 'quick' || 'full' }}

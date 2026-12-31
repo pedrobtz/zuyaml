@@ -19,7 +19,10 @@
 on:
   # No `push:`: a pull request already checks its merge with main,
   # and the schedule checks main (r-actions README, "Pushes to main").
+  # On a pull request, only `full-ci` runs this, once; a push does not
+  # (ci.md, Lean PRs).
   pull_request:
+    types: [labeled]
   schedule:
     - cron: "38 5 * * 1"
   workflow_dispatch:
@@ -33,10 +36,8 @@ jobs:
   vendor:
     if: >-
       github.event_name != 'pull_request'
-      || contains(github.event.pull_request.labels.*.name, 'full-ci')
-      || !(contains(github.event.pull_request.labels.*.name, 'ci:docs')
-        || contains(github.event.pull_request.labels.*.name, 'ci:minimal')
-        || contains(github.event.pull_request.labels.*.name, 'skip-ci:vendor'))
+      || (github.event.action != 'synchronize'
+        && contains(github.event.pull_request.labels.*.name, 'full-ci'))
     uses: pedrobtz/r-actions/.github/workflows/vendor.yml@v1
     with:
       paths: |
